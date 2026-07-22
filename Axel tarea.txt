@@ -1,0 +1,624 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aprende Inglés - Nivel A0</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      touch-action: manipulation;
+      background-color: #f7f9fa;
+      user-select: none;
+    }
+    
+    /* Duolingo style 3D buttons */
+    .btn-3d {
+      transition: all 0.1s ease;
+      position: relative;
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: none !important;
+    }
+    .btn-green {
+      background-color: #58cc02;
+      box-shadow: 0 4px 0 #46a302;
+      color: white;
+    }
+    .btn-gray {
+      background-color: #f1f5f9;
+      box-shadow: 0 4px 0 #cbd5e1;
+      color: #334155;
+      border: 2px solid #e2e8f0;
+    }
+    .btn-gray:hover {
+      background-color: #f8fafc;
+    }
+    .btn-gray.selected {
+      background-color: #ddf4ff;
+      border-color: #84d8ff;
+      color: #1cb0f6;
+      box-shadow: 0 4px 0 #1cb0f6;
+    }
+    .btn-gray.correct-choice {
+      background-color: #d7ffb8;
+      border-color: #58cc02;
+      color: #46a302;
+      box-shadow: 0 4px 0 #58cc02;
+    }
+    .btn-gray.wrong-choice {
+      background-color: #ffdfe0;
+      border-color: #ff4b4b;
+      color: #ea2b2b;
+      box-shadow: 0 4px 0 #ff4b4b;
+    }
+
+    /* Modal / Bottom sheet animations */
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between text-slate-800">
+
+  <!-- APP CONTAINER -->
+  <div id="app" class="max-w-md w-full mx-auto min-h-screen flex flex-col justify-between p-4 bg-white shadow-xl relative overflow-hidden">
+    
+    <!-- TOP BAR (Progress & Score) -->
+    <header id="top-bar" class="w-full flex items-center justify-between gap-3 pt-2 pb-4">
+      <!-- Progress Bar -->
+      <div class="flex-1 bg-slate-200 h-4 rounded-full overflow-hidden p-0.5">
+        <div id="progress-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-300 w-0"></div>
+      </div>
+      
+      <!-- Counter Badge -->
+      <div class="flex items-center gap-1.5 bg-amber-100 text-amber-700 px-3 py-1 rounded-full font-extrabold text-sm border border-amber-300">
+        <i class="fa-solid fa-star text-amber-500"></i>
+        <span id="score-counter">0 / 50</span>
+      </div>
+    </header>
+
+    <!-- START SCREEN -->
+    <main id="start-screen" class="flex-1 flex flex-col items-center justify-center text-center px-4">
+      <div class="w-28 h-28 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600 text-5xl mb-6 shadow-inner animate-pulse-soft">
+        <i class="fa-solid fa-graduation-cap"></i>
+      </div>
+      <h1 class="text-3xl font-black text-slate-800 mb-3">Aprende Inglés A0</h1>
+      <p class="text-slate-500 font-semibold mb-8 text-base leading-relaxed">
+        50 Ejercicios interactivos con pronunciación, explicaciones detalladas y diagnóstico de tus fortalezas al finalizar.
+      </p>
+      
+      <div class="w-full space-y-3 mb-8 text-left bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600">
+        <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Verbo To Be y Presente Simple</div>
+        <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Posesivos y Demostrativos</div>
+        <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Preguntas Wh- y Plurales</div>
+        <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Uso de artículos "a" / "an"</div>
+      </div>
+
+      <button onclick="quizApp.startQuiz()" class="w-full btn-3d btn-green py-4 rounded-2xl font-black text-lg tracking-wide uppercase">
+        ¡Comenzar Practica!
+      </button>
+    </main>
+
+    <!-- QUIZ SCREEN (Hidden by default) -->
+    <main id="quiz-screen" class="hidden flex-1 flex flex-col justify-between">
+      
+      <div>
+        <!-- Category Pill & Actions -->
+        <div class="flex items-center justify-between mb-4">
+          <span id="topic-badge" class="bg-indigo-50 text-indigo-600 font-bold text-xs px-3 py-1 rounded-full border border-indigo-200">
+            Gramática
+          </span>
+          <div class="flex gap-2">
+            <!-- Hint Button -->
+            <button onclick="quizApp.showHint()" class="bg-amber-50 hover:bg-amber-100 text-amber-600 border border-amber-200 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition">
+              <i class="fa-solid fa-lightbulb"></i> Pista
+            </button>
+            <!-- Translation Toggle -->
+            <button onclick="quizApp.toggleTranslation()" class="bg-sky-50 hover:bg-sky-100 text-sky-600 border border-sky-200 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition">
+              <i class="fa-solid fa-language"></i> Traducir
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Prompt Area -->
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-5 mb-5 relative">
+          <div class="flex items-start gap-3">
+            <!-- Audio Button -->
+            <button onclick="quizApp.playAudio()" class="w-12 h-12 bg-sky-500 hover:bg-sky-600 text-white rounded-2xl flex-shrink-0 flex items-center justify-center text-xl shadow-md transition-transform active:scale-95">
+              <i class="fa-solid fa-volume-high"></i>
+            </button>
+            
+            <div class="flex-1">
+              <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1">Completa la oración:</p>
+              <h2 id="question-text" class="text-xl font-extrabold text-slate-800 leading-snug">
+                Question sentence goes here...
+              </h2>
+              
+              <!-- Optional Phonetic / Pronunciation text -->
+              <p id="phonetic-text" class="text-xs text-indigo-500 font-semibold mt-1">
+                🗣️ /pronunciación/
+              </p>
+
+              <!-- Optional Translation -->
+              <p id="translation-text" class="hidden text-sm text-slate-500 font-medium italic mt-2 border-t border-slate-200 pt-2">
+                Traducción aquí...
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Options List -->
+        <div id="options-container" class="space-y-3 mb-6">
+          <!-- Options injected via JavaScript -->
+        </div>
+      </div>
+
+      <!-- Hint Box (Hidden) -->
+      <div id="hint-box" class="hidden mb-4 p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-800 text-xs font-bold flex items-start gap-2">
+        <i class="fa-solid fa-lightbulb text-amber-500 text-base mt-0.5"></i>
+        <span id="hint-text">Pista...</span>
+      </div>
+
+      <!-- Action Button Area -->
+      <div class="pt-2 pb-2">
+        <button id="check-btn" onclick="quizApp.checkAnswer()" disabled class="w-full btn-3d bg-slate-200 text-slate-400 py-4 rounded-2xl font-black text-lg tracking-wide uppercase border-2 border-slate-300 shadow-none cursor-not-allowed">
+          Comprobar
+        </button>
+      </div>
+    </main>
+
+    <!-- END RESULTS SCREEN (Hidden by default) -->
+    <main id="results-screen" class="hidden flex-1 flex flex-col justify-between py-2 overflow-y-auto">
+      <div class="text-center">
+        <div class="w-24 h-24 bg-amber-100 rounded-full flex items-center justify-center text-amber-500 text-4xl mx-auto mb-3 shadow-inner">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <h2 class="text-2xl font-black text-slate-800">¡Práctica Finalizada!</h2>
+        <p class="text-slate-500 text-sm font-semibold mb-4">Aquí está tu informe de rendimiento gramatical</p>
+
+        <!-- Score Card -->
+        <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-5 text-white shadow-lg mb-6">
+          <div class="text-4xl font-black mb-1" id="final-score-percent">0%</div>
+          <div class="text-xs font-bold uppercase tracking-wider opacity-80" id="final-score-text">0 de 50 aciertos</div>
+        </div>
+
+        <!-- Strengths Section -->
+        <div class="text-left mb-5">
+          <h3 class="text-sm font-extrabold uppercase text-emerald-600 tracking-wider mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved"></i> Tus Fortalezas
+          </h3>
+          <div id="strengths-list" class="space-y-2">
+            <!-- Dynamic Strengths -->
+          </div>
+        </div>
+
+        <!-- Opportunities Section -->
+        <div class="text-left mb-6">
+          <h3 class="text-sm font-extrabold uppercase text-amber-600 tracking-wider mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-bullseye"></i> Áreas de Oportunidad
+          </h3>
+          <div id="opportunities-list" class="space-y-2">
+            <!-- Dynamic Opportunities -->
+          </div>
+        </div>
+      </div>
+
+      <button onclick="location.reload()" class="w-full btn-3d btn-green py-4 rounded-2xl font-black text-lg tracking-wide uppercase mt-4">
+        Reiniciar Ejercicios
+      </button>
+    </main>
+
+    <!-- BOTTOM SHEET FEEDBACK (Modal) -->
+    <div id="feedback-sheet" class="hidden fixed inset-x-0 bottom-0 max-w-md mx-auto p-5 rounded-t-3xl border-t-4 z-50 animate-slide-up shadow-2xl">
+      <div class="flex items-center gap-3 mb-2">
+        <div id="feedback-icon" class="w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-bold"></div>
+        <h3 id="feedback-title" class="text-xl font-black">¡Excelente!</h3>
+      </div>
+      
+      <p id="feedback-explanation" class="text-sm font-bold mb-4 leading-relaxed">
+        Explicación detallada...
+      </p>
+
+      <button id="next-btn" onclick="quizApp.nextQuestion()" class="w-full btn-3d py-3.5 rounded-2xl font-black text-base uppercase">
+        Continuar
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    // Audio synthesizer for immediate sound effects without external assets
+    const soundEffects = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+      },
+      playCorrect() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.15); // E5
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      },
+      playIncorrect() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now); // A3
+        osc.frequency.setValueAtTime(164.81, now + 0.15); // E3
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+    };
+
+    // 50 Mixed A0 Exercises Data
+    const rawExercises = [
+      // Verbo To Be
+      { topic: 'be', topicName: 'Verbo To Be', question: 'She ___ a student.', translation: 'Ella es una estudiante.', options: ['am', 'is', 'are', 'be'], answer: 1, hint: 'Usa la forma singular para "She".', explanation: 'Con la tercera persona (He, She, It) se usa "is".', pronunciationText: 'shí is e stiúdent' },
+      { topic: 'be', topicName: 'Verbo To Be', question: 'They ___ my friends.', translation: 'Ellos son mis amigos.', options: ['is', 'am', 'are', 'be'], answer: 2, hint: 'Usa la forma plural de to be.', explanation: 'Con pronombres plurales (They, We, You) usamos "are".', pronunciationText: 'dei ar mai frends' },
+      { topic: 'be', topicName: 'Verbo To Be', question: 'I ___ from Mexico.', translation: 'Yo soy de México.', options: ['am', 'is', 'are', 'be'], answer: 0, hint: 'Primera persona del singular.', explanation: 'Con "I" (Yo) siempre se utiliza "am".', pronunciationText: 'ai am derived meksiko' },
+      { topic: 'be', topicName: 'Verbo To Be', question: '___ you happy today?', translation: '¿Estás feliz hoy?', options: ['Is', 'Am', 'Are', 'Be'], answer: 2, hint: 'Forma interrogativa con "You".', explanation: 'Para hacer preguntas con "you", colocamos "Are" al inicio.', pronunciationText: 'ar yú japi tudéi' },
+      { topic: 'be', topicName: 'Verbo To Be', question: 'He ___ not at home.', translation: 'Él no está en casa.', options: ['are', 'is', 'am', 'be'], answer: 1, hint: 'Negativo con tercera persona.', explanation: 'La negación del verbo to be para "He" es "is not" (isn\'t).', pronunciationText: 'jí is not at jóm' },
+      { topic: 'be', topicName: 'Verbo To Be', question: 'It ___ a sunny day.', translation: 'Es un día soleado.', options: ['are', 'am', 'is', 'be'], answer: 2, hint: 'Objeto/animal singular.', explanation: 'Usamos "is" con el pronombre "It".', pronunciationText: 'it is e sani déi' },
+      { topic: 'be', topicName: 'Verbo To Be', question: 'We ___ ready for the exam.', translation: 'Estamos listos para el examen.', options: ['am', 'are', 'is', 'be'], answer: 1, hint: 'Primera persona del plural.', explanation: 'Con "We" (Nosotros) usamos "are".', pronunciationText: 'uí ar redi for di eksam' },
+
+      // Presente Simple
+      { topic: 'present', topicName: 'Presente Simple', question: 'He ___ English every day.', translation: 'Él estudia inglés todos los días.', options: ['study', 'studies', 'studying', 'is study'], answer: 1, hint: 'Tercera persona singular en afirmación.', explanation: 'En presente simple afirmativo, a los verbos con "he/she/it" se les añade -s o -es (study -> studies).', pronunciationText: 'jí stadis ínglish evri déi' },
+      { topic: 'present', topicName: 'Presente Simple', question: 'I ___ like cold water.', translation: 'No me gusta el agua fría.', options: ['doesn\'t', 'not', 'don\'t', 'no'], answer: 2, hint: 'Auxiliar negativo para "I".', explanation: 'Para negar en presente simple con "I/You/We/They" usamos "don\'t" (do not).', pronunciationText: 'ai dont laik kold uóter' },
+      { topic: 'present', topicName: 'Presente Simple', question: 'She ___ live in London.', translation: 'Ella no vive en Londres.', options: ['don\'t', 'doesn\'t', 'not', 'isn\'t'], answer: 1, hint: 'Auxiliar negativo tercera persona.', explanation: 'Con "He/She/It" la negación en presente simple utiliza "doesn\'t".', pronunciationText: 'shí dasent liv in london' },
+      { topic: 'present', topicName: 'Presente Simple', question: '___ you play football?', translation: '¿Juegas fútbol?', options: ['Does', 'Do', 'Are', 'Is'], answer: 1, hint: 'Pregunta afirmativa con "you".', explanation: 'Las preguntas en presente simple para "you" empiezan con el auxiliar "Do".', pronunciationText: 'du yú pléi futbol' },
+      { topic: 'present', topicName: 'Presente Simple', question: '___ he work on Sundays?', translation: '¿Él trabaja los domingos?', options: ['Do', 'Is', 'Does', 'Are'], answer: 2, hint: 'Pregunta con tercera persona.', explanation: 'Para "he/she/it", el auxiliar interrogativo en presente simple es "Does".', pronunciationText: 'das jí uork on sandeis' },
+      { topic: 'present', topicName: 'Presente Simple', question: 'We ___ coffee in the morning.', translation: 'Nosotros bebemos café por la mañana.', options: ['drinks', 'drink', 'drinking', 'are drink'], answer: 1, hint: 'Forma base del verbo para "We".', explanation: 'Con "We" el verbo en presente simple afirmativo no cambia (queda en forma base).', pronunciationText: 'uí drink kofi in de morning' },
+      { topic: 'present', topicName: 'Presente Simple', question: 'The cat ___ a lot.', translation: 'El gato duerme mucho.', options: ['sleeps', 'sleep', 'sleeping', 'is sleep'], answer: 0, hint: 'El gato equivale a "It".', explanation: 'Como "the cat" es tercera persona del singular (It), agregamos -s al verbo (sleeps).', pronunciationText: 'de kat slíps e lot' },
+      { topic: 'present', topicName: 'Presente Simple', question: 'They ___ watch TV at night.', translation: 'Ellos no ven televisión de noche.', options: ['doesn\'t', 'don\'t', 'not', 'aren\'t'], answer: 1, hint: 'Negativo para "They".', explanation: 'Con "They" la forma negativa es "don\'t".', pronunciationText: 'dei dont uotch tivi at nait' },
+
+      // Determinantes Posesivos
+      { topic: 'possessive', topicName: 'Determinantes Posesivos', question: 'I have a car. ___ car is red.', translation: 'Tengo un carro. Mi carro es rojo.', options: ['My', 'Your', 'His', 'Her'], answer: 0, hint: 'Posesivo correspondiente a "I".', explanation: 'El determinante posesivo para "I" (yo) es "My" (mi/mis).', pronunciationText: 'mai kar is red' },
+      { topic: 'possessive', topicName: 'Determinantes Posesivos', question: 'She is my sister. ___ name is Ana.', translation: 'Ella es mi hermana. Su nombre es Ana.', options: ['His', 'Her', 'Its', 'Their'], answer: 1, hint: 'Posesivo para mujer (ella).', explanation: 'Para referirnos a la posesión de una mujer (She) usamos "Her" (su).', pronunciationText: 'jer néim is ana' },
+      { topic: 'possessive', topicName: 'Determinantes Posesivos', question: 'Peter has a dog. ___ dog is big.', translation: 'Peter tiene un perro. Su perro es grande.', options: ['Her', 'His', 'Their', 'Its'], answer: 1, hint: 'Posesivo para hombre (él).', explanation: 'Para referirnos a la posesión de un hombre (He) usamos "His" (su).', pronunciationText: 'jis dog is big' },
+      { topic: 'possessive', topicName: 'Determinantes Posesivos', question: 'We live here. This is ___ house.', translation: 'Vivimos aquí. Esta es nuestra casa.', options: ['our', 'their', 'your', 'my'], answer: 0, hint: 'Posesivo para "We".', explanation: 'El posesivo de "We" (nosotros) es "Our" (nuestro/a).', pronunciationText: 'dis is auar jáus' },
+      { topic: 'possessive', topicName: 'Determinantes Posesivos', question: 'They have two kids. ___ kids are cute.', translation: 'Tienen dos hijos. Sus hijos son tiernos.', options: ['Our', 'Her', 'Their', 'His'], answer: 2, hint: 'Posesivo para "They".', explanation: 'El posesivo de "They" (ellos/ellas) es "Their" (su/sus).', pronunciationText: 'deir kids ar kiút' },
+      { topic: 'possessive', topicName: 'Determinantes Posesivos', question: 'What is ___ name? My name is Tom.', translation: '¿Cuál es tu nombre? Mi nombre es Tom.', options: ['my', 'your', 'his', 'her'], answer: 1, hint: 'Preguntando directamente a la persona.', explanation: 'Usamos "Your" (tu/su de usted) para preguntar el nombre de la otra persona.', pronunciationText: 'uat is yor néim' },
+      { topic: 'possessive', topicName: 'Determinantes Posesivos', question: 'The house is nice. ___ door is blue.', translation: 'La casa es linda. Su puerta es azul.', options: ['His', 'Her', 'Its', 'Their'], answer: 2, hint: 'Posesivo para objetos/cosas.', explanation: 'Para animales o cosas en singular se usa el posesivo "Its".', pronunciationText: 'its dor is blú' },
+
+      // Pronombres Demostrativos
+      { topic: 'demonstrative', topicName: 'Pronombres Demostrativos', question: '___ is my apple in my hand.', translation: 'Esta es mi manzana en mi mano.', options: ['This', 'That', 'These', 'Those'], answer: 0, hint: 'Singular y cerca.', explanation: 'Usamos "This" para referirnos a un solo objeto que está cerca.', pronunciationText: 'dis is mai apol in mai jand' },
+      { topic: 'demonstrative', topicName: 'Pronombres Demostrativos', question: '___ car over there is expensive.', translation: 'Ese auto de allá es costoso.', options: ['This', 'That', 'These', 'Those'], answer: 1, hint: 'Singular y lejos (over there).', explanation: 'Usamos "That" para un solo objeto que está lejos.', pronunciationText: 'dat kar over der is ekspensiv' },
+      { topic: 'demonstrative', topicName: 'Pronombres Demostrativos', question: '___ shoes here are very comfortable.', translation: 'Estos zapatos aquí son muy cómodos.', options: ['This', 'That', 'These', 'Those'], answer: 2, hint: 'Plural y cerca.', explanation: 'Usamos "These" para varios objetos que están cerca.', pronunciationText: 'dis shús jir ar veri komfortabol' },
+      { topic: 'demonstrative', topicName: 'Pronombres Demostrativos', question: '___ stars in the sky are distant.', translation: 'Aquellas estrellas en el cielo están distantes.', options: ['This', 'These', 'That', 'Those'], answer: 3, hint: 'Plural y lejos.', explanation: 'Usamos "Those" para varios objetos que están lejos.', pronunciationText: 'dos stars in de skai ar distant' },
+      { topic: 'demonstrative', topicName: 'Pronombres Demostrativos', question: 'Look at ___ book right here.', translation: 'Mira este libro justo aquí.', options: ['this', 'that', 'these', 'those'], answer: 0, hint: 'Singular y muy cerca (right here).', explanation: '"This" se aplica a una cosa cercana.', pronunciationText: 'luk at dis buk rait jir' },
+      { topic: 'demonstrative', topicName: 'Pronombres Demostrativos', question: 'Are ___ your keys on the far table?', translation: '¿Son aquellas tus llaves en la mesa lejana?', options: ['this', 'these', 'those', 'that'], answer: 2, hint: 'Plural en mesa lejana.', explanation: 'Como son llaves (plural) y están lejos, se usa "those".', pronunciationText: 'ar dos yor kis on de far téibol' },
+      { topic: 'demonstrative', topicName: 'Pronombres Demostrativos', question: '___ are my favorite photos.', translation: 'Estas son mis fotos favoritas.', options: ['This', 'These', 'That', 'A'], answer: 1, hint: 'Plural de cosas que muestro cerca.', explanation: 'Se utiliza "These" para objetos plurales cercanos.', pronunciationText: 'dis ar mai feivorit fotos' },
+
+      // Preguntas con Wh-
+      { topic: 'wh', topicName: 'Preguntas Wh-', question: '___ is your name?', translation: '¿Cuál es tu nombre?', options: ['Where', 'What', 'Who', 'Why'], answer: 1, hint: 'Pregunta sobre información/cosas.', explanation: 'Usamos "What" para preguntar "qué" o "cuál".', pronunciationText: 'uat is yor néim' },
+      { topic: 'wh', topicName: 'Preguntas Wh-', question: '___ do you live? - In Madrid.', translation: '¿Dónde vives? - En Madrid.', options: ['Where', 'When', 'Who', 'Why'], answer: 0, hint: 'Pregunta por un lugar.', explanation: 'Usamos "Where" para preguntar por ubicación o lugares (Dónde).', pronunciationText: 'juer du yú liv' },
+      { topic: 'wh', topicName: 'Preguntas Wh-', question: '___ is your birthday? - In July.', translation: '¿Cuándo es tu cumpleaños? - En julio.', options: ['What', 'When', 'Where', 'Who'], answer: 1, hint: 'Pregunta por tiempo o fecha.', explanation: 'Usamos "When" para preguntar por momentos o fechas (Cuándo).', pronunciationText: 'juen is yor bersdei' },
+      { topic: 'wh', topicName: 'Preguntas Wh-', question: '___ is that girl? - She is my cousin.', translation: '¿Quién es esa chica? - Es mi prima.', options: ['What', 'Where', 'Who', 'Why'], answer: 2, hint: 'Pregunta por una persona.', explanation: 'Usamos "Who" para preguntar por personas (Quién).', pronunciationText: 'jú is dat guerl' },
+      { topic: 'wh', topicName: 'Preguntas Wh-', question: '___ are you sad? - Because I lost my keys.', translation: '¿Por qué estás triste? - Porque perdí mis llaves.', options: ['Why', 'What', 'How', 'Where'], answer: 0, hint: 'Pregunta por una razón o causa.', explanation: 'Usamos "Why" para preguntar la razón (Por qué). Se responde con "Because".', pronunciationText: 'juai ar yú sad' },
+      { topic: 'wh', topicName: 'Preguntas Wh-', question: '___ are you? - I am fine, thank you.', translation: '¿Cómo estás? - Estoy bien, gracias.', options: ['What', 'Who', 'How', 'Where'], answer: 2, hint: 'Pregunta por estado o modo.', explanation: 'Usamos "How" para preguntar el estado o la forma (Cómo).', pronunciationText: 'jáu ar yú' },
+      { topic: 'wh', topicName: 'Preguntas Wh-', question: '___ color do you like?', translation: '¿Qué color te gusta?', options: ['What', 'Where', 'Who', 'When'], answer: 0, hint: 'Elección de objeto o color.', explanation: 'Usamos "What" seguido de un sustantivo para especificar ("What color...").', pronunciationText: 'uat kolor du yú laik' },
+
+      // Plurales con -s o -es
+      { topic: 'plural', topicName: 'Plurales (-s / -es)', question: 'I have two ___. (cat)', translation: 'Tengo dos gatos.', options: ['cat', 'cats', 'cates', 'catss'], answer: 1, hint: 'Plural regular simple.', explanation: 'La mayoría de sustantivos forman el plural agregando simplemente "-s".', pronunciationText: 'ai jav tú kats' },
+      { topic: 'plural', topicName: 'Plurales (-s / -es)', question: 'There are three ___ on the street. (bus)', translation: 'Hay tres autobuses en la calle.', options: ['buss', 'buses', 'busies', 'bus'], answer: 1, hint: 'Palabra terminada en -s.', explanation: 'Las palabras que terminan en -s, -ch, -sh, -x, -z forman el plural agregando "-es" (buses).', pronunciationText: 'der ar drí buses on de strit' },
+      { topic: 'plural', topicName: 'Plurales (-s / -es)', question: 'She bought four ___. (box)', translation: 'Ella compró cuatro cajas.', options: ['boxs', 'boxes', 'boxies', 'box'], answer: 1, hint: 'Palabra terminada en -x.', explanation: 'Sustantivos terminados en -x forman el plural añadiendo "-es" (boxes).', pronunciationText: 'shí bot for bokses' },
+      { topic: 'plural', topicName: 'Plurales (-s / -es)', question: 'He ate two ___. (apple)', translation: 'Él se comió dos manzanas.', options: ['apples', 'applese', 'apple', 'appless'], answer: 0, hint: 'Termina en vocal -e.', explanation: 'Solo se añade "-s" al sustantivo singular para pluralizarlo (apples).', pronunciationText: 'jí eit tú apols' },
+      { topic: 'plural', topicName: 'Plurales (-s / -es)', question: 'I see five ___. (watch)', translation: 'Veo cinco relojes.', options: ['watchs', 'watches', 'watchies', 'watch'], answer: 1, hint: 'Terminación en -ch.', explanation: 'Palabras terminadas en -ch requieren "-es" para formar plural (watches).', pronunciationText: 'ai sí faiv uotches' },
+      { topic: 'plural', topicName: 'Plurales (-s / -es)', question: 'Look at those ___. (sandwich)', translation: 'Mira esos sándwiches.', options: ['sandwichs', 'sandwiches', 'sandwich', 'sandwichies'], answer: 1, hint: 'Termina en -ch.', explanation: 'Al terminar en -ch, añadimos "-es" para pluralizar (sandwiches).', pronunciationText: 'luk at dos sanduitches' },
+      { topic: 'plural', topicName: 'Plurales (-s / -es)', question: 'We need three ___. (glass)', translation: 'Necesitamos tres vasos.', options: ['glass', 'glasss', 'glasses', 'glassies'], answer: 2, hint: 'Terminación en -ss.', explanation: 'Palabras que terminan en -ss agregan "-es" en plural (glasses).', pronunciationText: 'uí nid drí glases' },
+
+      // Usos de a y an
+      { topic: 'article', topicName: 'Artículos (a / an)', question: 'I want to eat ___ apple.', translation: 'Quiero comer una manzana.', options: ['a', 'an', 'the', 'two'], answer: 1, hint: 'Comienza con sonido de vocal (apple).', explanation: 'Se usa "an" antes de palabras que empiezan con sonido de vocal (a, e, i, o, u).', pronunciationText: 'ai uont tu it an apol' },
+      { topic: 'article', topicName: 'Artículos (a / an)', question: 'She has ___ dog.', translation: 'Ella tiene un perro.', options: ['an', 'a', 'two', 'these'], answer: 1, hint: 'Comienza con sonido consonante (dog).', explanation: 'Se usa "a" antes de sustantivos singulares que comienzan con sonido consonante.', pronunciationText: 'shí jas e dog' },
+      { topic: 'article', topicName: 'Artículos (a / an)', question: 'He is ___ doctor.', translation: 'Él es un doctor.', options: ['an', 'a', 'the', 'those'], answer: 1, hint: 'Sonido consonante inicial en la profesión.', explanation: 'Usamos "a" para profesiones que inician en consonante (a doctor).', pronunciationText: 'jí is e doktor' },
+      { topic: 'article', topicName: 'Artículos (a / an)', question: 'It is ___ umbrella.', translation: 'Es un paraguas.', options: ['a', 'an', 'two', 'this'], answer: 1, hint: 'Vocal "u" al inicio.', explanation: 'Usamos "an" porque "umbrella" inicia con el sonido de vocal /ʌ/.', pronunciationText: 'it is an ambrela' },
+      { topic: 'article', topicName: 'Artículos (a / an)', question: 'This is ___ easy question.', translation: 'Esta es una pregunta fácil.', options: ['a', 'an', 'the', 'these'], answer: 1, hint: 'Siguiente palabra es el adjetivo "easy".', explanation: 'El artículo "a/an" depende de la palabra que siga inmediatamente. "Easy" empieza con vocal, por eso usamos "an".', pronunciationText: 'dis is an ísi kuestchon' },
+      { topic: 'article', topicName: 'Artículos (a / an)', question: 'There is ___ elephant at the zoo.', translation: 'Hay un elefante en el zoológico.', options: ['a', 'an', 'those', 'these'], answer: 1, hint: 'Inicia con vocal "e".', explanation: '"Elephant" comienza con sonido vocal, se debe colocar "an".', pronunciationText: 'der is an elefant at de zú' },
+      { topic: 'article', topicName: 'Artículos (a / an)', question: 'I live in ___ big house.', translation: 'Vivo en una casa grande.', options: ['an', 'a', 'these', 'those'], answer: 1, hint: 'Siguiente palabra "big" inicia con consonante B.', explanation: '"Big" empieza con consonante, por tanto corresponde "a".', pronunciationText: 'ai liv in e big jáus' }
+    ];
+
+    // Main App Logic Object
+    const quizApp = {
+      exercises: [],
+      currentIndex: 0,
+      score: 0,
+      selectedOption: null,
+      isAnswered: false,
+      showTranslation: false,
+      categoryStats: {},
+
+      init() {
+        // Shuffle exercises so topics are thoroughly mixed
+        this.exercises = [...rawExercises].sort(() => Math.random() - 0.5);
+        
+        // Initialize stats trackers
+        this.categoryStats = {};
+        rawExercises.forEach(ex => {
+          if (!this.categoryStats[ex.topic]) {
+            this.categoryStats[ex.topic] = {
+              name: ex.topicName,
+              total: 0,
+              correct: 0
+            };
+          }
+        });
+
+        // Count category totals in current exercise list
+        this.exercises.forEach(ex => {
+          this.categoryStats[ex.topic].total++;
+        });
+      },
+
+      startQuiz() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        this.loadQuestion();
+      },
+
+      loadQuestion() {
+        const current = this.exercises[this.currentIndex];
+        this.isAnswered = false;
+        this.selectedOption = null;
+        this.showTranslation = false;
+
+        // Reset UI elements
+        document.getElementById('hint-box').classList.add('hidden');
+        document.getElementById('translation-text').classList.add('hidden');
+        document.getElementById('feedback-sheet').classList.add('hidden');
+
+        // Progress update
+        const progressPercent = ((this.currentIndex) / this.exercises.length) * 100;
+        document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+        document.getElementById('score-counter').textContent = `${this.score} / ${this.exercises.length}`;
+
+        // Load content
+        document.getElementById('topic-badge').textContent = current.topicName;
+        document.getElementById('question-text').textContent = current.question;
+        document.getElementById('phonetic-text').textContent = `🗣️ /${current.pronunciationText}/`;
+        document.getElementById('translation-text').textContent = `Traducción: "${current.translation}"`;
+        document.getElementById('hint-text').textContent = current.hint;
+
+        // Render Options
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+
+        current.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `btn-3d btn-gray w-full p-4 rounded-2xl font-bold text-left text-base flex items-center justify-between transition-all`;
+          btn.onclick = () => this.selectOption(idx);
+          btn.innerHTML = `
+            <span>${opt}</span>
+            <span class="w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs check-icon"></span>
+          `;
+          container.appendChild(btn);
+        });
+
+        // Disable Check Button initially
+        this.updateCheckButton(false);
+
+        // Auto-play pronunciation audio subtly
+        setTimeout(() => this.playAudio(), 300);
+      },
+
+      selectOption(index) {
+        if (this.isAnswered) return;
+        this.selectedOption = index;
+
+        const buttons = document.querySelectorAll('#options-container button');
+        buttons.forEach((btn, idx) => {
+          btn.classList.remove('selected');
+          const icon = btn.querySelector('.check-icon');
+          if (idx === index) {
+            btn.classList.add('selected');
+            icon.className = 'w-6 h-6 rounded-full bg-sky-500 text-white flex items-center justify-center text-xs check-icon';
+            icon.innerHTML = '<i class="fa-solid fa-check"></i>';
+          } else {
+            icon.className = 'w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs check-icon';
+            icon.innerHTML = '';
+          }
+        });
+
+        this.updateCheckButton(true);
+      },
+
+      updateCheckButton(enabled) {
+        const checkBtn = document.getElementById('check-btn');
+        if (enabled) {
+          checkBtn.disabled = false;
+          checkBtn.className = 'w-full btn-3d btn-green py-4 rounded-2xl font-black text-lg tracking-wide uppercase cursor-pointer';
+        } else {
+          checkBtn.disabled = true;
+          checkBtn.className = 'w-full btn-3d bg-slate-200 text-slate-400 py-4 rounded-2xl font-black text-lg tracking-wide uppercase border-2 border-slate-300 shadow-none cursor-not-allowed';
+        }
+      },
+
+      toggleTranslation() {
+        this.showTranslation = !this.showTranslation;
+        const transEl = document.getElementById('translation-text');
+        if (this.showTranslation) {
+          transEl.classList.remove('hidden');
+        } else {
+          transEl.classList.add('hidden');
+        }
+      },
+
+      showHint() {
+        document.getElementById('hint-box').classList.remove('hidden');
+      },
+
+      playAudio() {
+        const current = this.exercises[this.currentIndex];
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel(); // Stop ongoing speech
+          const utterance = new SpeechSynthesisUtterance(current.question.replace('___', '...'));
+          utterance.lang = 'en-US';
+          utterance.rate = 0.85;
+          window.speechSynthesis.speak(utterance);
+        }
+      },
+
+      checkAnswer() {
+        if (this.selectedOption === null || this.isAnswered) return;
+        this.isAnswered = true;
+
+        const current = this.exercises[this.currentIndex];
+        const isCorrect = this.selectedOption === current.answer;
+        const buttons = document.querySelectorAll('#options-container button');
+
+        // Style selected & correct buttons
+        buttons.forEach((btn, idx) => {
+          btn.onclick = null; // Disable clicks
+          if (idx === current.answer) {
+            btn.className = 'btn-3d btn-gray correct-choice w-full p-4 rounded-2xl font-bold text-left text-base flex items-center justify-between';
+          } else if (idx === this.selectedOption && !isCorrect) {
+            btn.className = 'btn-3d btn-gray wrong-choice w-full p-4 rounded-2xl font-bold text-left text-base flex items-center justify-between';
+          }
+        });
+
+        // Stats & Score update
+        if (isCorrect) {
+          this.score++;
+          this.categoryStats[current.topic].correct++;
+          soundEffects.playCorrect();
+        } else {
+          soundEffects.playIncorrect();
+        }
+
+        // Show Feedback Modal Sheet
+        this.showFeedbackSheet(isCorrect, current);
+      },
+
+      showFeedbackSheet(isCorrect, current) {
+        const sheet = document.getElementById('feedback-sheet');
+        const title = document.getElementById('feedback-title');
+        const icon = document.getElementById('feedback-icon');
+        const explanation = document.getElementById('feedback-explanation');
+        const nextBtn = document.getElementById('next-btn');
+
+        if (isCorrect) {
+          sheet.className = 'fixed inset-x-0 bottom-0 max-w-md mx-auto p-5 rounded-t-3xl border-t-4 z-50 animate-slide-up shadow-2xl bg-emerald-50 border-emerald-500 text-emerald-950';
+          title.textContent = '¡Solución Correcta!';
+          title.className = 'text-xl font-black text-emerald-700';
+          icon.className = 'w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-bold bg-emerald-500';
+          icon.innerHTML = '<i class="fa-solid fa-check"></i>';
+          nextBtn.className = 'w-full btn-3d btn-green py-3.5 rounded-2xl font-black text-base uppercase';
+        } else {
+          sheet.className = 'fixed inset-x-0 bottom-0 max-w-md mx-auto p-5 rounded-t-3xl border-t-4 z-50 animate-slide-up shadow-2xl bg-rose-50 border-rose-500 text-rose-950';
+          title.textContent = `Respuesta: "${current.options[current.answer]}"`;
+          title.className = 'text-xl font-black text-rose-700';
+          icon.className = 'w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-bold bg-rose-500';
+          icon.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+          nextBtn.className = 'w-full btn-3d bg-rose-500 shadow-[0_4px_0_#be123c] text-white py-3.5 rounded-2xl font-black text-base uppercase';
+        }
+
+        explanation.textContent = current.explanation;
+        sheet.classList.remove('hidden');
+      },
+
+      nextQuestion() {
+        this.currentIndex++;
+        if (this.currentIndex < this.exercises.length) {
+          this.loadQuestion();
+        } else {
+          this.showFinalResults();
+        }
+      },
+
+      showFinalResults() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('feedback-sheet').classList.add('hidden');
+        document.getElementById('results-screen').classList.remove('hidden');
+
+        // Complete top bar progress
+        document.getElementById('progress-bar').style.width = '100%';
+
+        const percentage = Math.round((this.score / this.exercises.length) * 100);
+        document.getElementById('final-score-percent').textContent = `${percentage}%`;
+        document.getElementById('final-score-text').textContent = `${this.score} de ${this.exercises.length} ejercicios correctos`;
+
+        const strengthsContainer = document.getElementById('strengths-list');
+        const oppsContainer = document.getElementById('opportunities-list');
+        strengthsContainer.innerHTML = '';
+        oppsContainer.innerHTML = '';
+
+        let strengthsCount = 0;
+        let oppsCount = 0;
+
+        Object.keys(this.categoryStats).forEach(key => {
+          const stat = this.categoryStats[key];
+          const catPercent = Math.round((stat.correct / stat.total) * 100);
+
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs font-bold';
+          card.innerHTML = `
+            <span class="text-slate-700">${stat.name}</span>
+            <span class="${catPercent >= 70 ? 'text-emerald-600' : 'text-amber-600'}">${stat.correct}/${stat.total} (${catPercent}%)</span>
+          `;
+
+          if (catPercent >= 70) {
+            strengthsContainer.appendChild(card);
+            strengthsCount++;
+          } else {
+            oppsContainer.appendChild(card);
+            oppsCount++;
+          }
+        });
+
+        if (strengthsCount === 0) {
+          strengthsContainer.innerHTML = '<p class="text-xs text-slate-400 italic">Sigue practicando para consolidar tus temas fuertes.</p>';
+        }
+        if (oppsCount === 0) {
+          oppsContainer.innerHTML = '<p class="text-xs text-emerald-600 font-bold">¡Increíble! Dominas todos los temas vistos.</p>';
+        }
+      }
+    };
+
+    // Initialize logic when loaded
+    window.onload = () => {
+      quizApp.init();
+    };
+  </script>
+</body>
+</html>
+
+```
